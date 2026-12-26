@@ -1,31 +1,31 @@
 cask "ithildin" do
-  version "1.0.0"
+  version "1.0.1"
 
   on_macos do
     on_intel do
       url "https://github.com/eruallhigh/ithildin/releases/download/v#{version}/ithildin_#{version}_darwin_amd64.tar.gz"
-      sha256 "bccfc268c0527e370a441ecb9ff07db7529fdc49c1a3b007e838fa21c982"
+      sha256 "3069c987df735ac669962970927c3b95b0b80e93c79afb90e3f8e4ccbababdc5"
     end
     on_arm do
       url "https://github.com/eruallhigh/ithildin/releases/download/v#{version}/ithildin_#{version}_darwin_arm64.tar.gz"
-      sha256 "bd678f674c6b6f906f32d78b10be2953a3e5e0cd611d29b19cb3b39f4e571e33"
+      sha256 "4903cdf26b893bef578e3cbaafb38d281637b6b67cae37540ea212f986f40919"
     end
   end
 
   on_linux do
     on_intel do
       url "https://github.com/eruallhigh/ithildin/releases/download/v#{version}/ithildin_#{version}_linux_amd64.tar.gz"
-      sha256 "0d23c81a0fa92419e6aa42d7ec9dd1e5f0fd93bd20216f7f2a358d8226cebb35"
+      sha256 "47a3ad916f2dcbced6ce27121b805fe6266daa85c39e35d3efb9e4cde43328b3"
     end
     on_arm do
       url "https://github.com/eruallhigh/ithildin/releases/download/v#{version}/ithildin_#{version}_linux_arm64.tar.gz"
-      sha256 "8c7fbb3e77a9d773dfe0c67966b902f80b28053ca329deb90c868554195b5737"
+      sha256 "4e069f077962a3acbc6e00a7becb8a7e649ebbe87b1aedff7b711cd59e68abe6"
     end
   end
 
   name "ithildin"
   desc "Operational blast-radius analysis and guardrails for Terraform, OpenTofu & Kubernetes PRs"
-  homepage "https://github.com/eruallhigh/ithildin"
+  homepage "https://eruallhigh.github.io/ithildin/"
 
   binary "ithildin"
 
