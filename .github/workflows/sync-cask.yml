@@ -1,0 +1,102 @@
+name: Sync ithildin Cask
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "15 */6 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tap repository
+        uses: actions/checkout@v7
+
+      - name: Sync Casks/ithildin.rb from latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          TAG=$(curl -fsSL "https://api.github.com/repos/eruallhigh/ithildin/releases/latest" | jq -r '.tag_name')
+          VERSION="${TAG#v}"
+          if [ -z "$VERSION" ] || [ "$VERSION" = "null" ]; then
+            echo "Failed to resolve latest release tag" >&2
+            exit 1
+          fi
+
+          SUMS_FILE=$(mktemp)
+          trap 'rm -f "$SUMS_FILE"' EXIT
+          curl -fsSL "https://github.com/eruallhigh/ithildin/releases/download/${TAG}/checksums.txt" -o "$SUMS_FILE"
+
+          sum_for() {
+            local arch="$1"
+            local val
+            val=$(grep "ithildin_${VERSION}_${arch}.tar.gz$" "$SUMS_FILE" | awk '{print $1}')
+            if [ -z "$val" ]; then
+              echo "Missing checksum for ${arch}" >&2
+              exit 1
+            fi
+            echo "$val"
+          }
+
+          DARWIN_AMD64=$(sum_for darwin_amd64)
+          DARWIN_ARM64=$(sum_for darwin_arm64)
+          LINUX_AMD64=$(sum_for linux_amd64)
+          LINUX_ARM64=$(sum_for linux_arm64)
+
+          cat > Casks/ithildin.rb <<EOF
+          cask "ithildin" do
+            version "${VERSION}"
+
+            on_macos do
+              on_intel do
+                url "https://github.com/eruallhigh/ithildin/releases/download/v#{version}/ithildin_#{version}_darwin_amd64.tar.gz"
+                sha256 "${DARWIN_AMD64}"
+              end
+              on_arm do
+                url "https://github.com/eruallhigh/ithildin/releases/download/v#{version}/ithildin_#{version}_darwin_arm64.tar.gz"
+                sha256 "${DARWIN_ARM64}"
+              end
+            end
+
+            on_linux do
+              on_intel do
+                url "https://github.com/eruallhigh/ithildin/releases/download/v#{version}/ithildin_#{version}_linux_amd64.tar.gz"
+                sha256 "${LINUX_AMD64}"
+              end
+              on_arm do
+                url "https://github.com/eruallhigh/ithildin/releases/download/v#{version}/ithildin_#{version}_linux_arm64.tar.gz"
+                sha256 "${LINUX_ARM64}"
+              end
+            end
+
+            name "ithildin"
+            desc "Operational blast-radius analysis and guardrails for Terraform, OpenTofu & Kubernetes PRs"
+            homepage "https://github.com/eruallhigh/ithildin"
+
+            binary "ithildin"
+
+            postflight do
+              if OS.mac? && system_command("/usr/bin/which", args: ["xattr"]).exit_status == 0
+                system_command "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "#{staged_path}/ithildin"]
+              end
+            end
+
+            zap trash: []
+          end
+          EOF
+
+          if git diff --quiet Casks/ithildin.rb; then
+            echo "Casks/ithildin.rb is already up to date at v${VERSION}"
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/ithildin.rb
+          git commit -m "chore: update ithildin cask to ${TAG}"
+          git push origin main
