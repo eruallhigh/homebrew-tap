@@ -21,7 +21,11 @@ jobs:
         run: |
           set -euo pipefail
 
-          TAG=$(curl -fsSL "https://api.github.com/repos/eruallhigh/ithildin/releases/latest" | jq -r '.tag_name')
+          TAG=$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/eruallhigh/ithildin/releases/latest" 2>/dev/null | jq -r '.tag_name' || true)
+          if [ -z "$TAG" ] || [ "$TAG" = "null" ]; then
+            EFFECTIVE_URL=$(curl -fsSL -o /dev/null -w '%{url_effective}' "https://github.com/eruallhigh/ithildin/releases/latest")
+            TAG="${EFFECTIVE_URL##*/}"
+          fi
           VERSION="${TAG#v}"
           if [ -z "$VERSION" ] || [ "$VERSION" = "null" ]; then
             echo "Failed to resolve latest release tag" >&2
@@ -76,7 +80,7 @@ jobs:
 
             name "ithildin"
             desc "Operational blast-radius analysis and guardrails for Terraform, OpenTofu & Kubernetes PRs"
-            homepage "https://github.com/eruallhigh/ithildin"
+            homepage "https://eruallhigh.github.io/ithildin/"
 
             binary "ithildin"
 
